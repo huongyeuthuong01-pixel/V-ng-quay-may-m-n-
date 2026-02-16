@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Vòng Quay May Mắn Tết</title>
+
+<style>
+body{
+    margin:0;
+    font-family:Arial;
+    text-align:center;
+    overflow:hidden;
+    background:url("background.jpg") no-repeat center center fixed;
+    background-size:cover;
+    color:white;
+}
+
+/* Màn hình mở đầu */
+#startScreen{
+    position:fixed;
+    width:100%;
+    height:100%;
+    background:url("background.jpg") no-repeat center center;
+    background-size:cover;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    flex-direction:column;
+    z-index:10;
+}
+
+h1{
+    color:gold;
+    text-shadow:0 0 15px red;
+}
+
+button{
+    padding:12px 25px;
+    font-size:18px;
+    border:none;
+    border-radius:10px;
+    cursor:pointer;
+    background:linear-gradient(45deg,gold,orange);
+    box-shadow:0 0 15px yellow;
+    margin-top:10px;
+}
+
+input{
+    padding:8px;
+    font-size:16px;
+    border-radius:8px;
+    border:none;
+}
+
+#pointer{
+    width:0;
+    height:0;
+    border-left:20px solid transparent;
+    border-right:20px solid transparent;
+    border-bottom:40px solid red;
+    margin:auto;
+}
+
+canvas{
+    margin-top:20px;
+}
+
+#result{
+    font-size:20px;
+    margin-top:20px;
+    font-weight:bold;
+    text-shadow:0 0 10px yellow;
+}
+
+/* ===== PHONG BAO LÌ XÌ ===== */
+#envelope{
+    position:fixed;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%) scale(0);
+    width:200px;
+    height:250px;
+    background:red;
+    border-radius:10px;
+    box-shadow:0 0 20px gold;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    color:gold;
+    font-size:24px;
+    font-weight:bold;
+    transition:0.5s;
+    z-index:20;
+}
+
+#envelope.show{
+    transform:translate(-50%,-50%) scale(1);
+}
+</style>
+</head>
+
+<body>
+
+<div id="startScreen">
+    <h1>🎆 CHÚC MỪNG NĂM MỚI 🎆</h1>
+    <button onclick="startProgram()">BẮT ĐẦU</button>
+</div>
+
+<div id="main" style="display:none;">
+    <h1>🎊 VÒNG QUAY MAY MẮN 🎊</h1>
+
+    <h3>Nhập năm sinh (1925 - 2026)</h3>
+    <input type="number" id="birthYear" min="1925" max="2026">
+    <br>
+    <button onclick="spin()">QUAY NGAY</button>
+
+    <div id="pointer"></div>
+    <canvas id="wheel" width="500" height="500"></canvas>
+
+    <div id="result"></div>
+</div>
+
+<!-- Phong bao -->
+<div id="envelope">(Bốc lì xì)</div>
+
+<!-- ÂM THANH -->
+<audio id="tetMusic" loop>
+<source src="https://cdn.pixabay.com/download/audio/2022/12/20/audio_9b2a4cfc30.mp3?filename=happy-new-year-126610.mp3">
+</audio>
+
+<audio id="spinSound" src="https://assets.mixkit.co/sfx/preview/mixkit-slot-machine-wheel-1931.mp3"></audio>
+<audio id="fireworkSound" src="https://assets.mixkit.co/sfx/preview/mixkit-firework-explosion-1689.mp3"></audio>
+
+<script>
+/* ===== DANH SÁCH CHÚC ===== */
+const wishes = [
+"Cung chúc tân xuân - Vạn sự như ý.",
+"Phát tài phát lộc - Công thành danh toại.",
+"Xuân sang cành lộc - Gia đạo bình an.",
+"Túi luôn đầy tiền - Sung sướng như tiên.",
+"Sức khỏe vô biên - Kiếm được nhiều tiền.",
+"Mọi sự bình an - Cả nhà sung túc.",
+"Chúc mừng năm mới - Tấn tài tấn lộc.",
+"Hòa khí sinh tài - Tâm an vạn phúc.",
+"Tình chặt như keo - Dẻo dai hạnh phúc.",
+"Ngàn lần như ý - Vạn sự như mơ.",
+"Triệu sự bất ngờ - Tỷ lần hạnh phúc.",
+"Tống cựu nghênh tân - Vạn sự cát tường.",
+"Chúc bạn năm mới tinh thần sảng khoái, nụ cười luôn nở trên môi.",
+"Chúc bạn năm mới sức khỏe dẻo dai, tâm hồn luôn thư thái và bình yên.",
+"Năm mới chúc bạn ăn ngon, ngủ kỹ, không lo bệnh tật, sống vui mỗi ngày.",
+"Cầu mong bạn một năm mới thân tâm an lạc, vạn sự cát tường.",
+"Năm mới chúc bạn khởi nghiệp thành công, làm đâu thắng đó.",
+"Chúc bạn năm mới sự nghiệp vững chắc, tài lộc dồi dào, vạn sự hanh thông.",
+"Chúc bạn năm mới ký được hợp đồng tỷ đô, doanh số bùng nổ.",
+"Năm mới chúc bạn thăng quan tiến chức, được sếp yêu, đồng nghiệp mến.",
+"Chúc túi tiền của bạn năm mới lúc nào cũng rủng rỉnh, tiêu xài không lo.",
+"Chúc bạn năm mới đầu tư đâu thắng đó, tiền đẻ ra tiền.",
+"Năm mới chúc bạn công danh rạng rỡ, sự nghiệp lẫy lừng khắp chốn.",
+"Chúc bạn năm mới làm ít hưởng nhiều, tiền tài dư dả.",
+"Năm mới chúc bạn trở thành đại gia, phú quý vinh hoa cả đời.",
+"Chúc con đường công danh của bạn năm mới trải đầy hoa hồng.",
+"Chúc bạn năm mới lộc lá đầy nhà, cả năm sung túc đủ đầy.Chúc bạn năm mới: Xấu thì bớt, dốt thì giảm, tiền thì tăng, tình thì đầy.",
+"Năm mới chúc bạn: Sống ảo ít đi, sống thật nhiều lên, thoát ế bền vững.",
+"Chúc mừng năm mới, chúc bạn không bị lì xì đòi nợ cũ.",
+"Năm mới chúc bạn: Ăn nhiều không béo, thức khuya không mụn, ví không bao giờ lép.",
+"Chúc bạn năm mới người yêu xếp hàng dài từ Bắc vào Nam chờ bạn chọn.",
+"Tết này vẫn giống Tết xưa, vẫn đi xe máy, vẫn chưa có bồ. Chúc năm mới đổi vận!",
+"Chúc bạn năm mới nhan sắc thăng hạng, nhưng cân nặng đừng thăng theo.",
+"Năm mới chúc bạn bớt khẩu nghiệp, tích đức để sớm giàu to.",
+"Chúc bạn năm mới vui vẻ như chim sẻ, khỏe mạnh như đại bàng, giàu sang như chim phụng.",
+"Tết đến rồi, chúc bạn bớt NGÁO, bớt NGƠ, thông minh đột xuất.",
+"Chúc bạn năm mới được crush tỏ tình, hết kiếp cầm cưa.",
+"Năm mới chúc bạn cười nhiều đến mức... đau cả bụng.",
+"Chúc bạn năm mới tiền vào như nước sông Đà, tiền ra nhỏ giọt như cà phê phin.",
+"Năm mới là một cuốn sách trắng, cây bút trong tay bạn. Hãy viết nên câu chuyện đẹp nhất.",
+"Chúc bạn đủ dũng khí để buông bỏ quá khứ và đủ niềm tin để đón nhận tương lai.",
+"Năm mới không chỉ là thay đổi con số, mà là thay đổi chính mình để tốt hơn.",
+"Mong rằng năm mới sẽ mang lại cho bạn những bài học quý giá và sự trưởng thành.",
+"Chúc bạn tìm thấy đam mê đích thực và sống hết mình với nó trong năm nay.",
+"Hãy để nụ cười của bạn thay đổi thế giới, đừng để thế giới thay đổi nụ cười của bạn.",
+"Năm mới, chúc bạn luôn giữ vững niềm tin vào những điều tốt đẹp trong cuộc sống.",
+"Cuộc sống vốn ngắn ngủi, hãy tha thứ nhanh, yêu thật lòng và cười thật to trong năm mới.",
+"Chúc bạn một năm mới sống chậm lại, nghĩ khác đi và yêu thương nhiều hơn.",
+"Mỗi ngày của năm mới là một món quà, hãy trân trọng và sử dụng nó thật ý nghĩa.",
+"Chúc bạn năm mới biết ơn những gì đang có và phấn đấu cho những gì muốn có.",
+"Năm mới, hãy gieo hạt giống thiện lành để gặt hái quả ngọt hạnh phúc.",
+"Chúc bạn luôn là chính mình, tỏa sáng theo cách riêng biệt trong năm mới.",
+"Mong bạn tìm thấy sự bình yên trong tâm hồn giữa thế giới vội vã này.",
+"Chúc mừng năm mới - Khởi đầu mới, hành trình mới và những thành công mới.",
+"Chúc bạn một năm MÃ ĐÁO THÀNH CÔNG, mọi dự định đều suôn sẻ.",
+];
+
+/* ===== GIỚI HẠN 10 LÌ XÌ ===== */
+let luckyCount = 0;   // đếm số người đã được lì xì
+
+/* ===== VẼ VÒNG QUAY ===== */
+const canvas = document.getElementById("wheel");
+const ctx = canvas.getContext("2d");
+const colors = ["#ff4d4d","#ffcc00","#66ff66","#66ccff","#ff66ff","#ffa500"];
+let startAngle = 0;
+let arc = Math.PI * 2 / wishes.length;
+let spinning = false;
+
+function drawWheel(){
+    for(let i=0;i<wishes.length;i++){
+        let angle = startAngle + i * arc;
+        ctx.fillStyle = colors[i % colors.length];
+        ctx.beginPath();
+        ctx.moveTo(250,250);
+        ctx.arc(250,250,250,angle,angle+arc);
+        ctx.fill();
+
+        ctx.save();
+        ctx.translate(250,250);
+        ctx.rotate(angle + arc/2);
+        ctx.fillStyle="white";
+        ctx.font="14px Arial";
+        ctx.fillText("Lộc "+(i+1),120,0);
+        ctx.restore();
+    }
+}
+drawWheel();
+
+/* ===== QUAY ===== */
+function spin(){
+    let year = document.getElementById("birthYear").value;
+    if(year < 1925 || year > 2026){
+        alert("Nhập năm sinh hợp lệ!");
+        return;
+    }
+    if(spinning) return;
+    spinning = true;
+
+    document.getElementById("spinSound").play();
+
+    let targetIndex = Math.floor(Math.random()*wishes.length);
+    let spinAngle = (360 * 5) + (360 - targetIndex * (360/wishes.length));
+    let duration = 5000;
+    let start = null;
+
+    function animate(timestamp){
+        if(!start) start = timestamp;
+        let progress = timestamp - start;
+        startAngle = (spinAngle * progress / duration) * Math.PI/180;
+        ctx.clearRect(0,0,500,500);
+        drawWheel();
+        if(progress < duration){
+            requestAnimationFrame(animate);
+        }else{
+            spinning=false;
+            showResult(targetIndex);
+        }
+    }
+    requestAnimationFrame(animate);
+}
+
+/* ===== KẾT QUẢ ===== */
+function showResult(index){
+    document.getElementById("result").innerHTML = wishes[index];
+    document.getElementById("fireworkSound").play();
+    fireworks();
+
+    // Ngẫu nhiên 40% có lì xì và chỉ tối đa 10 người
+    if(Math.random() < 0.4 && luckyCount < 10){
+        luckyCount++;
+        showEnvelope();
+    }
+}
+
+/* ===== HIỆU ỨNG PHONG BAO ===== */
+function showEnvelope(){
+    let env = document.getElementById("envelope");
+    env.classList.add("show");
+
+    setTimeout(()=>{
+        env.classList.remove("show");
+    },3000);
+}
+
+/* ===== PHÁO HOA ===== */
+function fireworks(){
+    for(let i=0;i<60;i++){
+        let spark=document.createElement("div");
+        spark.style.position="absolute";
+        spark.style.width="6px";
+        spark.style.height="6px";
+        spark.style.background="gold";
+spark.style.left=Math.random()*window.innerWidth+"px";
+        spark.style.top=Math.random()*window.innerHeight+"px";
+        spark.style.borderRadius="50%";
+        document.body.appendChild(spark);
+        setTimeout(()=>spark.remove(),1500);
+    }
+}
+
+/* ===== BẮT ĐẦU ===== */
+function startProgram(){
+    document.getElementById("startScreen").style.display="none";
+    document.getElementById("main").style.display="block";
+    document.getElementById("tetMusic").play();
+}
+</script>
+    <h1>CHUC MUNG NAM MOI</h1>
+</body>
+</html>
